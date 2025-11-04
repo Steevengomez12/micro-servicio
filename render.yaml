@@ -1,0 +1,38 @@
+services:
+  # User Service - Microservicio de Usuarios con SQLite
+  - type: web
+    name: microservicio-users
+    env: python
+    region: oregon
+    plan: free
+    branch: main
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn user_service.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.0
+      - key: DATABASE_PATH
+        value: /opt/render/project/src/users.db
+    healthCheckPath: /health
+
+  # API Gateway - Puerta de entrada a los microservicios
+  - type: web
+    name: microservicio-gateway
+    env: python
+    region: oregon
+    plan: free
+    branch: main
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn api_gateway.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.0
+      - key: USER_SERVICE_URL
+        fromService:
+          type: web
+          name: microservicio-users
+          property: host
+      - key: USER_SERVICE_PORT
+        value: 443
+    healthCheckPath: /health
+
